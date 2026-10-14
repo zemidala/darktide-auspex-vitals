@@ -86,6 +86,138 @@ return {
 		en = "Bar or sphere",
 		ru = "Полоса или сфера",
 	},
+	group_colors = {
+		en = "Colors",
+		ru = "Цвета",
+	},
+	color_scheme = {
+		en = "Color set",
+		ru = "Набор цветов",
+	},
+	color_scheme_description = {
+		en = "Sets all colors below at once; then any of them can be changed by hand. The red-green set is for protanopia and deuteranopia, the blue-yellow set is for tritanopia.",
+		ru = "Задаёт сразу все цвета ниже; потом любой можно поменять вручную. Набор «красный и зелёный» — для протанопии и дейтеранопии, «синий и жёлтый» — для тританопии.",
+	},
+	color_scheme_custom = {
+		en = "Keep my colors",
+		ru = "Оставить мои цвета",
+	},
+	color_scheme_standard = {
+		en = "Standard",
+		ru = "Стандартные",
+	},
+	color_scheme_red_green = {
+		en = "Red and green look alike",
+		ru = "Не различаю красный и зелёный",
+	},
+	color_scheme_blue_yellow = {
+		en = "Blue and yellow look alike",
+		ru = "Не различаю синий и жёлтый",
+	},
+	color_scheme_high_contrast = {
+		en = "High contrast",
+		ru = "Высокий контраст",
+	},
+	reset_colors = {
+		en = "Reset colors",
+		ru = "Сбросить цвета",
+	},
+	reset_colors_description = {
+		en = "Returns every color of this mod to the standard set. Other settings stay as they are.",
+		ru = "Возвращает все цвета мода к стандартным. Остальные настройки не меняются.",
+	},
+	reset_colors_button = {
+		en = "Reset",
+		ru = "Сбросить",
+	},
+	reset_colors_done = {
+		en = "Auspex Vitals: colors reset to standard.",
+		ru = "Auspex Vitals: цвета сброшены на стандартные.",
+	},
+	color_horde = {
+		en = "Horde",
+		ru = "Орда",
+	},
+	color_elite = {
+		en = "Elites",
+		ru = "Элита",
+	},
+	color_special = {
+		en = "Specialists",
+		ru = "Специалисты",
+	},
+	color_boss = {
+		en = "Bosses",
+		ru = "Боссы",
+	},
+	color_boss_weakened = {
+		en = "Weakened boss",
+		ru = "Ослабленный босс",
+	},
+	color_boss_weakened_description = {
+		en = "Used when \"Weakened / empowered boss color\" is on.",
+		ru = "Действует, когда включён «Цвет ослабленных и усиленных боссов».",
+	},
+	color_boss_empowered = {
+		en = "Empowered boss",
+		ru = "Усиленный босс",
+	},
+	color_boss_empowered_description = {
+		en = "Used when \"Weakened / empowered boss color\" is on.",
+		ru = "Действует, когда включён «Цвет ослабленных и усиленных боссов».",
+	},
+	color_toughness = {
+		en = "Void shield",
+		ru = "Щит пустоты",
+	},
+	color_ghost = {
+		en = "Recent damage",
+		ru = "Недавний урон",
+	},
+	color_ghost_description = {
+		en = "The part of the bar or sphere that was just lost; it shrinks after a moment.",
+		ru = "Часть полосы или сферы, только что потерянная от урона; через мгновение она уходит.",
+	},
+	color_background = {
+		en = "Empty part",
+		ru = "Пустая часть",
+	},
+	color_background_description = {
+		en = "Background of the bar or sphere: the lost health.",
+		ru = "Фон полосы или сферы: потерянное здоровье.",
+	},
+	color_outline = {
+		en = "Outline and dividers",
+		ru = "Обводка и деления",
+	},
+	color_outline_description = {
+		en = "The sphere's outline and the 25/50/75% marks on the bar.",
+		ru = "Обводка сферы и деления 25/50/75% на полосе.",
+	},
+	color_damage_normal = {
+		en = "Damage numbers: normal",
+		ru = "Цифры урона: обычный",
+	},
+	color_damage_weakspot = {
+		en = "Damage numbers: weakspot",
+		ru = "Цифры урона: слабое место",
+	},
+	color_damage_crit = {
+		en = "Damage numbers: critical",
+		ru = "Цифры урона: крит",
+	},
+	color_health_number = {
+		en = "Health number: own color",
+		ru = "Число здоровья: свой цвет",
+	},
+	color_name = {
+		en = "Name: own color",
+		ru = "Имя: свой цвет",
+	},
+	color_custom = {
+		en = "Own color",
+		ru = "Свой цвет",
+	},
 	group_effects = {
 		en = "Effect icons",
 		ru = "Значки эффектов",
@@ -211,8 +343,8 @@ return {
 		ru = "Цвет ослабленных и усиленных боссов",
 	},
 	boss_state_color_description = {
-		en = "Bosses spawned with reduced health (weakened) get a grey-green bar, empowered ones a purple bar. The name gets the same prefix as on the game's boss bar.",
-		ru = "Боссы, появившиеся с уменьшенным здоровьем (ослабленные), получают серо-зелёную полосу, усиленные — фиолетовую. Имя получает ту же приставку, что на полосе босса у игры.",
+		en = "Bosses spawned with reduced health (weakened) and empowered ones get their own bar color (grey-green and purple by default, set in Colors). The name gets the same prefix as on the game's boss bar.",
+		ru = "Боссы, появившиеся с уменьшенным здоровьем (ослабленные), и усиленные получают свой цвет полосы (по умолчанию серо-зелёный и фиолетовый, меняется в «Цветах»). Имя получает ту же приставку, что на полосе босса у игры.",
 	},
 	shrink_with_distance = {
 		en = "Shrink with distance",
@@ -291,8 +423,8 @@ return {
 		ru = "Цвет числа здоровья",
 	},
 	health_number_color_description = {
-		en = "\"By health\": green at full health, yellow at half, red when almost dead.",
-		ru = "«По здоровью»: зелёный при полном здоровье, жёлтый на половине, красный, когда враг почти мёртв.",
+		en = "\"By health\": green at full health, yellow at half, red when almost dead. \"Own color\": any color from the palette below.",
+		ru = "«По здоровью»: зелёный при полном здоровье, жёлтый на половине, красный, когда враг почти мёртв. «Свой цвет»: любой цвет из палитры ниже.",
 	},
 	color_white = {
 		en = "White",
@@ -359,8 +491,8 @@ return {
 		ru = "Цвет имени",
 	},
 	name_color_description = {
-		en = "\"By category\": the same color as the bar (horde, elites and specialists, bosses).",
-		ru = "«По категории»: тот же цвет, что у полосы (орда, элита и специалисты, боссы).",
+		en = "\"By category\": the same color as the bar (horde, elites, specialists, bosses). \"Own color\": any color from the palette below.",
+		ru = "«По категории»: тот же цвет, что у полосы (орда, элита, специалисты, боссы). «Свой цвет»: любой цвет из палитры ниже.",
 	},
 	color_by_category = {
 		en = "By category",
@@ -424,8 +556,8 @@ return {
 		ru = "Показывать цифры урона",
 	},
 	show_damage_numbers_description = {
-		en = "Your damage at the hit point. White — normal, yellow — weakspot, orange — critical. Hits landing together are summed.",
-		ru = "Ваш урон в точке попадания. Белый — обычный, жёлтый — слабое место, оранжевый — крит. Одновременные попадания складываются.",
+		en = "Your damage at the hit point. By default white — normal, yellow — weakspot, orange — critical (changed in Colors). Hits landing together are summed.",
+		ru = "Ваш урон в точке попадания. По умолчанию белый — обычный, жёлтый — слабое место, оранжевый — крит (меняется в «Цветах»). Одновременные попадания складываются.",
 	},
 	damage_numbers_style = {
 		en = "Style",

@@ -55,12 +55,14 @@ end
 
 _load_packages()
 
+mod.av_colors = mod:io_dofile(SCRIPTS .. "av_colors")
 mod.av_status = mod:io_dofile(SCRIPTS .. "av_status")
 mod.av_marker_template = mod:io_dofile(SCRIPTS .. "av_marker_template")
 mod.av_tracker = mod:io_dofile(SCRIPTS .. "av_tracker")
 mod.av_damage_numbers = mod:io_dofile(SCRIPTS .. "av_damage_numbers")
 mod.av_icon_preview = mod:io_dofile(SCRIPTS .. "av_icon_preview")
 
+local Colors = mod.av_colors
 local Template = mod.av_marker_template
 local Tracker = mod.av_tracker
 local DamageNumbers = mod.av_damage_numbers
@@ -153,6 +155,8 @@ local function _read_settings()
 		prioritize_aim = mod:get("prioritize_aim") ~= false,
 		max_distance = mod:get("max_distance") or 25,
 		max_markers = mod:get("max_markers") or 20,
+		-- id -> { r, g, b }; стандартные значения — в av_colors
+		colors = Colors.read(mod),
 	}
 
 	mod.cfg = cfg
@@ -215,6 +219,14 @@ mod:hook("HudElementWorldMarkers", "event_add_world_marker_position", function (
 	return func(self, marker_type, ...)
 end)
 
+local function _refresh()
+	_read_settings()
+	-- маркеры с прежними настройками пересоздаст планировщик
+	Tracker.remove_all()
+	DamageNumbers.clear()
+	_remove_game_damage_indicators()
+end
+
 mod.on_setting_changed = function (setting_id)
 	if setting_id == "preset" then
 		local preset = PRESETS[mod:get("preset")]
@@ -224,13 +236,22 @@ mod.on_setting_changed = function (setting_id)
 				mod:set(id, value)
 			end
 		end
+	elseif setting_id == "color_scheme" then
+		-- набор переписывает все цвета; список возвращается к «Свои», чтобы тот же набор можно было выбрать снова
+		if Colors.apply_scheme(mod, mod:get("color_scheme")) then
+			mod:set("color_scheme", "custom")
+		end
 	end
 
-	_read_settings()
-	-- маркеры с прежними настройками пересоздаст планировщик
-	Tracker.remove_all()
-	DamageNumbers.clear()
-	_remove_game_damage_indicators()
+	_refresh()
+end
+
+-- кнопка «Сбросить цвета» (виджет DMF "button" вызывает mod[function_name]): только цвета, остальное не трогаем
+mod.reset_colors = function ()
+	Colors.apply_scheme(mod, "standard")
+	mod:set("color_scheme", "custom")
+	_refresh()
+	mod:echo(mod:localize("reset_colors_done"))
 end
 
 mod.on_disabled = function ()

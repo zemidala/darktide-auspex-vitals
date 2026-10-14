@@ -1,19 +1,6 @@
 local mod = get_mod("auspex_vitals")
-
-local function mode_dropdown(setting_id, default_value)
-	return {
-		setting_id = setting_id,
-		type = "dropdown",
-		default_value = default_value,
-		options = {
-			{ text = "mode_always", value = "always" },
-			{ text = "mode_wounded", value = "wounded" },
-			{ text = "mode_recent", value = "recent" },
-			{ text = "mode_tagged", value = "tagged" },
-			{ text = "mode_off", value = "off" },
-		},
-	}
-end
+local Colors = mod:io_dofile("auspex_vitals/scripts/mods/auspex_vitals/av_colors")
+local PICKER = Colors.picker_supported()
 
 -- Цвета текста: первым — особый вариант (по здоровью / по категории), дальше общий набор.
 local function color_options(special)
@@ -30,6 +17,85 @@ local function color_options(special)
 	return options
 end
 
+local function color_picker(setting_id)
+	return {
+		setting_id = setting_id,
+		type = "color",
+		default_value = Colors.default_setting(setting_id),
+		has_alpha = false,
+	}
+end
+
+-- Группа «Цвета»: набор цветов списком (работает в любом DMF), кнопка сброса и палитры (если DMF их умеет).
+local function color_widgets()
+	local widgets = {
+		{
+			setting_id = "color_scheme",
+			type = "dropdown",
+			default_value = "custom",
+			options = {
+				{ text = "color_scheme_custom", value = "custom" },
+				{ text = "color_scheme_standard", value = "standard" },
+				{ text = "color_scheme_red_green", value = "red_green" },
+				{ text = "color_scheme_blue_yellow", value = "blue_yellow" },
+				{ text = "color_scheme_high_contrast", value = "high_contrast" },
+			},
+		},
+	}
+
+	if not PICKER then
+		return widgets
+	end
+
+	widgets[#widgets + 1] = {
+		setting_id = "reset_colors",
+		type = "button",
+		button_text = "reset_colors_button",
+		function_name = "reset_colors",
+	}
+
+	for _, id in ipairs(Colors.IDS) do
+		-- цвета текста — в группе подписей, под своим списком
+		if id ~= "color_health_number" and id ~= "color_name" then
+			widgets[#widgets + 1] = color_picker(id)
+		end
+	end
+
+	return widgets
+end
+
+-- Список цвета текста; с палитрой в DMF — ещё вариант «Свой цвет», под ним палитра.
+local function text_color_dropdown(setting_id, special, picker_id)
+	local widget = {
+		setting_id = setting_id,
+		type = "dropdown",
+		default_value = "white",
+		options = color_options(special),
+	}
+
+	if PICKER then
+		widget.options[#widget.options + 1] = { text = "color_custom", value = "custom", show_widgets = { 1 } }
+		widget.sub_widgets = { color_picker(picker_id) }
+	end
+
+	return widget
+end
+
+local function mode_dropdown(setting_id, default_value)
+	return {
+		setting_id = setting_id,
+		type = "dropdown",
+		default_value = default_value,
+		options = {
+			{ text = "mode_always", value = "always" },
+			{ text = "mode_wounded", value = "wounded" },
+			{ text = "mode_recent", value = "recent" },
+			{ text = "mode_tagged", value = "tagged" },
+			{ text = "mode_off", value = "off" },
+		},
+	}
+end
+
 local function percent_slider(setting_id)
 	return {
 		setting_id = setting_id,
@@ -41,7 +107,7 @@ local function percent_slider(setting_id)
 	}
 end
 
--- Меню разложено по вопросам игрока: кому показывать -> как выглядит -> что над полосой -> подписи ->
+-- Меню разложено по вопросам игрока: кому показывать -> как выглядит -> цвета -> что над полосой -> подписи ->
 -- цифры урона -> когда прятать -> сколько полос. Пункты под галочкой DMF показывает, только когда она включена;
 -- у выпадающего списка show_widgets — номера вложенных пунктов, видимых при этом значении.
 -- Идентификаторы настроек не менять: от них зависят сохранённые значения игроков.
@@ -124,6 +190,12 @@ return {
 					{ setting_id = "boss_state_color", type = "checkbox", default_value = true },
 				},
 			},
+			-- 2а. Цвета
+			{
+				setting_id = "group_colors",
+				type = "group",
+				sub_widgets = color_widgets(),
+			},
 			-- 3. Значки над полосой
 			{
 				setting_id = "group_effects",
@@ -179,12 +251,7 @@ return {
 									{ text = "separator_space", value = "space" },
 								},
 							},
-							{
-								setting_id = "health_number_color",
-								type = "dropdown",
-								default_value = "white",
-								options = color_options("by_health"),
-							},
+							text_color_dropdown("health_number_color", "by_health", "color_health_number"),
 						},
 					},
 					{
@@ -203,12 +270,7 @@ return {
 								},
 							},
 							percent_slider("name_size"),
-							{
-								setting_id = "name_color",
-								type = "dropdown",
-								default_value = "white",
-								options = color_options("by_category"),
-							},
+							text_color_dropdown("name_color", "by_category", "color_name"),
 							{ setting_id = "name_uppercase", type = "checkbox", default_value = false },
 						},
 					},

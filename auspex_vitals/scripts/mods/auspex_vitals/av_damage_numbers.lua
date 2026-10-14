@@ -46,9 +46,7 @@ local ICON_SCALE = 0.9 -- размер значка эффекта относи�
 local ICON_GAP = 4
 local DIGIT_WIDTH = 0.55 -- ширина цифры в размерах шрифта: оценка, чтобы поставить значок у центрированного текста
 
-local COLOR_NORMAL = { 255, 255, 255, 255 }
-local COLOR_WEAKSPOT = { 255, 255, 220, 60 }
-local COLOR_CRIT = { 255, 255, 140, 30 }
+-- запасной цвет тика, если у эффекта нет своего; остальные цвета — из настроек (av_colors)
 local COLOR_DOT = { 255, 200, 160, 120 }
 
 local DamageNumbers = {}
@@ -144,16 +142,40 @@ template.on_exit = function (widget, marker, template)
 	slot.active = false
 end
 
+-- цвета из снимка настроек { alpha, r, g, b }; пересобираются, когда mod.cfg заменён
+local _palette_cfg = nil
+local _palette = {}
+
+local function _palette_color(id)
+	local cfg = mod.cfg
+
+	if cfg ~= _palette_cfg then
+		_palette_cfg = cfg
+		_palette = {}
+	end
+
+	local color = _palette[id]
+
+	if not color then
+		local rgb = cfg and cfg.colors and cfg.colors[id] or mod.av_colors.DEFAULTS[id]
+
+		color = { 255, rgb[1], rgb[2], rgb[3] }
+		_palette[id] = color
+	end
+
+	return color
+end
+
 local function _color_for(slot)
 	if slot.is_dot then
 		return slot.dot and slot.dot.color or COLOR_DOT
 	elseif slot.crit then
-		return COLOR_CRIT
+		return _palette_color("color_damage_crit")
 	elseif slot.weakspot then
-		return COLOR_WEAKSPOT
+		return _palette_color("color_damage_weakspot")
 	end
 
-	return COLOR_NORMAL
+	return _palette_color("color_damage_normal")
 end
 
 local function _head_position(unit)

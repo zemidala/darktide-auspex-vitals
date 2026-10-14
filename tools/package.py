@@ -98,7 +98,9 @@ def check_syntax() -> None:
         return
     files = sorted(MOD_DIR.rglob("*.lua")) + sorted(MOD_DIR.rglob("*.mod"))
     for path in files:
-        result = subprocess.run([luajit, "-bl", str(path)], capture_output=True, text=True)
+        # листинг байткода не нужен (в нём сырые байты строк — не текст), только ошибки
+        result = subprocess.run([luajit, "-bl", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", errors="replace")
         if result.returncode != 0:
             sys.exit(f"Синтаксис: {path}\n{result.stderr.strip()}")
 

@@ -7,6 +7,7 @@
 
 local mod = get_mod("auspex_vitals")
 local Status = mod.av_status
+local Colors = mod.av_colors
 
 local HudHealthBarLogic = require("scripts/ui/hud/elements/hud_health_bar_logic")
 local UIWidget = require("scripts/managers/ui/ui_widget")
@@ -71,7 +72,6 @@ local DEFAULT_BASE_HEIGHT = 2
 local NUM_TICKS = 3 -- деления на 25, 50 и 75 %
 -- стойкость (щит пустоты капитанов, колдуна): тонкая голубая полоска над фигурой
 local TOUGHNESS_HEIGHT = 3
-local TOUGHNESS_COLOR = { 255, 110, 190, 255 }
 local TOUGHNESS_BACKGROUND_COLOR = { 160, 20, 25, 45 }
 
 -- Сфера (bar_style = "sphere"): залитый круг игры (материал сканера), здоровье налито снизу вверх, как
@@ -79,9 +79,11 @@ local TOUGHNESS_BACKGROUND_COLOR = { 160, 20, 25, 45 }
 -- команд, если загружен. Делений нет: на маленьком круге они выглядят как штриховка.
 local SPHERE_MATERIAL = "content/ui/materials/backgrounds/scanner/scanner_drill_circle_filled"
 local SPHERE_RIM_MATERIAL = "content/ui/materials/hud/communication_wheel/middle_circle"
-local SPHERE_BACKGROUND_COLOR = { 170, 25, 25, 25 }
-local SPHERE_GHOST_COLOR = { 230, 240, 200, 200 }
-local SPHERE_RIM_COLOR = { 220, 0, 0, 0 }
+-- прозрачность деталей фигуры; сами цвета — из настроек (av_colors)
+local BAR_BACKGROUND_ALPHA = 160
+local SPHERE_BACKGROUND_ALPHA = 170
+local SPHERE_GHOST_ALPHA = 230
+local SPHERE_RIM_ALPHA = 220
 -- диаметр при масштабе 100 %
 local SPHERE_BY_CATEGORY = {
 	horde = 22,
@@ -114,17 +116,25 @@ local NAME_CATEGORIES = {
 }
 
 -- боссы, заспавненные ослабленными (меньше здоровья) или усиленными
-local BAR_COLOR_BY_BOSS_STATE = {
-	weakened = { 255, 150, 190, 130 },
-	empowered = { 255, 190, 90, 255 },
+local BOSS_STATE_COLOR_IDS = {
+	weakened = "color_boss_weakened",
+	empowered = "color_boss_empowered",
 }
 
-local BAR_COLOR_BY_CATEGORY = {
-	horde = { 255, 200, 40, 40 },
-	elite = { 255, 230, 70, 40 },
-	special = { 255, 230, 70, 40 },
-	boss = { 255, 240, 110, 30 },
+local CATEGORY_COLOR_IDS = {
+	horde = "color_horde",
+	elite = "color_elite",
+	special = "color_special",
+	boss = "color_boss",
 }
+
+-- цвет из настроек как { alpha, r, g, b }
+local function _color(id, alpha)
+	local colors = mod.cfg and mod.cfg.colors
+	local rgb = colors and colors[id] or Colors.DEFAULTS[id]
+
+	return { alpha or 255, rgb[1], rgb[2], rgb[3] }
+end
 
 local template = {}
 
@@ -229,16 +239,16 @@ template.create_widget_defintion = function (template, scenegraph_id)
 		_text("name_text", MAX_WIDTH * 2, "center", "bottom"),
 		_text("health_text", HEALTH_TEXT_WIDTH, "left", "center"),
 		_rect("toughness_background", table.clone(TOUGHNESS_BACKGROUND_COLOR)),
-		_rect("toughness_bar", table.clone(TOUGHNESS_COLOR)),
+		_rect("toughness_bar", _color("color_toughness")),
 	}
 
 	if kind == "bar" then
-		passes[#passes + 1] = _rect("background", { 160, 20, 20, 20 })
-		passes[#passes + 1] = _rect("ghost_bar", { 255, 240, 200, 200 })
-		passes[#passes + 1] = _rect("bar", { 255, 200, 40, 40 })
+		passes[#passes + 1] = _rect("background", _color("color_background", BAR_BACKGROUND_ALPHA))
+		passes[#passes + 1] = _rect("ghost_bar", _color("color_ghost"))
+		passes[#passes + 1] = _rect("bar", _color("color_horde"))
 
 		for i = 1, NUM_TICKS do
-			local tick = _rect("tick_" .. i, { 255, 0, 0, 0 })
+			local tick = _rect("tick_" .. i, _color("color_outline"))
 
 			tick.style.offset[3] = 5
 			passes[#passes + 1] = tick
@@ -246,7 +256,7 @@ template.create_widget_defintion = function (template, scenegraph_id)
 	elseif kind == "sphere" then
 		local background = _texture("sphere_background", SPHERE_MATERIAL, "texture", 1)
 
-		background.style.color = table.clone(SPHERE_BACKGROUND_COLOR)
+		background.style.color = _color("color_background", SPHERE_BACKGROUND_ALPHA)
 		passes[#passes + 1] = background
 		passes[#passes + 1] = _texture("sphere_ghost", SPHERE_MATERIAL, "texture_uv", 2)
 		passes[#passes + 1] = _texture("sphere_fill", SPHERE_MATERIAL, "texture_uv", 3)
@@ -254,7 +264,7 @@ template.create_widget_defintion = function (template, scenegraph_id)
 		if Status.resource_available("material", SPHERE_RIM_MATERIAL) then
 			local rim = _texture("sphere_rim", SPHERE_RIM_MATERIAL, "texture", 4)
 
-			rim.style.color = table.clone(SPHERE_RIM_COLOR)
+			rim.style.color = _color("color_outline", SPHERE_RIM_ALPHA)
 			passes[#passes + 1] = rim
 		end
 	end
@@ -379,13 +389,16 @@ template.on_enter = function (widget, marker, template)
 		marker.dots[i] = {}
 	end
 
-	local bar_color = BAR_COLOR_BY_CATEGORY[category] or BAR_COLOR_BY_CATEGORY.horde
+	local color_id = CATEGORY_COLOR_IDS[category] or CATEGORY_COLOR_IDS.horde
 
 	if category == "boss" and cfg and cfg.boss_state_color then
-		bar_color = BAR_COLOR_BY_BOSS_STATE[Status.boss_state(marker.unit) or ""] or bar_color
+		color_id = BOSS_STATE_COLOR_IDS[Status.boss_state(marker.unit) or ""] or color_id
 	end
 
+	local bar_color = _color(color_id)
+
 	marker.bar_color = bar_color
+	marker.ghost_color = _color("color_ghost", SPHERE_GHOST_ALPHA)
 
 	if style.bar then
 		local color = style.bar.color
@@ -410,7 +423,7 @@ template.on_enter = function (widget, marker, template)
 		if rgb then
 			text_color[2], text_color[3], text_color[4] = rgb[2], rgb[3], rgb[4]
 		else
-			rgb = TEXT_COLORS[cfg.name_color] or TEXT_COLORS.white
+			rgb = cfg.name_color == "custom" and cfg.colors.color_name or TEXT_COLORS[cfg.name_color] or TEXT_COLORS.white
 			text_color[2], text_color[3], text_color[4] = rgb[1], rgb[2], rgb[3]
 		end
 	end
@@ -488,8 +501,10 @@ local function _format_health(health, cfg)
 	return string.format("%d%s%d%s", math.floor(tenths / 10), separator, tenths % 10, suffix)
 end
 
--- Цвет числа здоровья: из набора или по доле здоровья (зелёный -> жёлтый -> красный).
-local function _health_number_color(text_color, color_id, fraction)
+-- Цвет числа здоровья: из набора, свой (палитра) или по доле здоровья (зелёный -> жёлтый -> красный).
+local function _health_number_color(text_color, cfg, fraction)
+	local color_id = cfg.health_number_color
+
 	if color_id == "by_health" then
 		local f = math.clamp(fraction or 1, 0, 1)
 
@@ -510,7 +525,7 @@ local function _health_number_color(text_color, color_id, fraction)
 		return
 	end
 
-	local rgb = TEXT_COLORS[color_id] or TEXT_COLORS.white
+	local rgb = color_id == "custom" and cfg.colors.color_health_number or TEXT_COLORS[color_id] or TEXT_COLORS.white
 
 	text_color[2], text_color[3], text_color[4] = rgb[1], rgb[2], rgb[3]
 end
@@ -567,7 +582,9 @@ local function _layout_sphere(style, marker, diameter, health_fraction, ghost_fr
 	local background = style.sphere_background
 
 	fill_color[1], fill_color[2], fill_color[3], fill_color[4] = bar_color[1], bar_color[2], bar_color[3], bar_color[4]
-	ghost_color[1], ghost_color[2], ghost_color[3], ghost_color[4] = SPHERE_GHOST_COLOR[1], SPHERE_GHOST_COLOR[2], SPHERE_GHOST_COLOR[3], SPHERE_GHOST_COLOR[4]
+	local ghost = marker.ghost_color
+
+	ghost_color[1], ghost_color[2], ghost_color[3], ghost_color[4] = ghost[1], ghost[2], ghost[3], ghost[4]
 	background.offset[1] = -diameter * 0.5
 	background.offset[2] = -diameter
 	background.size[1] = diameter
@@ -1081,7 +1098,7 @@ template.update_function = function (parent, ui_renderer, widget, marker, templa
 		health_style.size[2] = box_height
 		health_style.offset[1] = shape_width * 0.5 + 4 * scale
 		health_style.offset[2] = -shape_height * 0.5 - box_height * 0.5
-		_health_number_color(health_style.text_color, cfg.health_number_color, health_fraction)
+		_health_number_color(health_style.text_color, cfg, health_fraction)
 
 		content.health_text = health and _format_health(health, cfg) or ""
 	else
