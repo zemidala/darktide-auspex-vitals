@@ -27,6 +27,7 @@ Enemy health bars for **Warhammer 40,000: Darktide** — with damage-over-time i
 - Void shield of captains; own bar color and name prefix for weakened and empowered bosses.
 - Optional health number (size, color, exact or short format, separator) and enemy name (who gets one, size, color, capitals).
 - Damage numbers for your own hits: normal, weakspot and critical in different colors, effect ticks with their icon; five styles.
+- Every color is adjustable with a color picker; ready-made sets for red-green and blue-yellow color blindness and a high-contrast set; a "Reset colors" button.
 - Bars hide behind walls and fade behind closer enemies; optional fade while aiming down sights.
 - Optional: hide the game's boss bar and its damage indicator in the Psykhanium.
 
@@ -89,6 +90,7 @@ MIT, see [LICENSE](LICENSE).
 - Щит пустоты капитанов; свой цвет полосы и приставка к имени у ослабленных и усиленных боссов.
 - По желанию — число здоровья (размер, цвет, точно или сокращённо, разделитель) и имя врага (кому показывать, размер, цвет, заглавные).
 - Цифры вашего урона: обычный, слабое место и крит — разными цветами, тики эффектов со значком; пять стилей.
+- Любой цвет настраивается палитрой; готовые наборы для тех, кто не различает красный и зелёный или синий и жёлтый, и набор высокого контраста; кнопка «Сбросить цвета».
 - Полосы скрываются за стенами и гаснут за ближними врагами; по желанию приглушаются при прицеливании.
 - По желанию — скрыть стандартную полосу босса и индикатор урона в Психаниуме.
 
