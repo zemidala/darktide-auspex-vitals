@@ -1,10 +1,12 @@
 """Собирает релиз для Nexus.
 
-Запуск:  python tools/package.py
+Запуск:  python tools/package.py            проверки и сборка
+         python tools/package.py --check    только проверки (архив в dist/ не трогается)
 
 Результат в dist/:
   auspex_vitals-<версия>.zip            — папка мода в корне архива (как ждёт Vortex), LICENSE внутри;
-  nexus/auspex_vitals.bbcode, .summary.txt — описание страницы с подставленной версией.
+  nexus/auspex_vitals.bbcode, .summary.txt — описание страницы: {{VERSION}} — версия из .mod,
+                                           {{CHANGELOG}} — список изменений из CHANGELOG.md.
 """
 
 import re
@@ -19,6 +21,9 @@ MOD = "auspex_vitals"
 MOD_DIR = ROOT / MOD
 DIST = ROOT / "dist"
 NEXUS = ROOT / "nexus"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_notes  # noqa: E402
 
 
 def mod_version() -> str:
@@ -110,6 +115,11 @@ def main() -> None:
     check_localization()
     check_syntax()
     version = mod_version()
+    release_notes.section(version)
+    changelog = release_notes.bbcode_changelog()
+    if "--check" in sys.argv[1:]:
+        print(f"Проверки пройдены, версия {version}")
+        return
     DIST.mkdir(exist_ok=True)
 
     archive = DIST / f"{MOD}-{version}.zip"
@@ -122,7 +132,7 @@ def main() -> None:
     out = DIST / "nexus"
     out.mkdir(exist_ok=True)
     for template in NEXUS.glob(f"{MOD}.*"):
-        text = template.read_text(encoding="utf-8").replace("{{VERSION}}", version)
+        text = template.read_text(encoding="utf-8").replace("{{VERSION}}", version).replace("{{CHANGELOG}}", changelog)
         (out / template.name).write_text(text, encoding="utf-8", newline="\n")
 
     print(f"{archive.relative_to(ROOT)}  ({archive.stat().st_size // 1024} KB)")

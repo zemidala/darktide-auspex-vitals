@@ -1,0 +1,168 @@
+name: Release
+
+# Тег vX.Y.Z — выпуск: проверки, архив мода, релиз на GitHub, новая версия файла на Nexus Mods.
+# Тег vX.Y.Z-rc1 (любой суффикс) — пробный выпуск: только pre-release на GitHub.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Сборка
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      base: ${{ steps.version.outputs.base }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Версия из тега
+        id: version
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          if ! [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Тег $GITHUB_REF_NAME: нужен vX.Y.Z или vX.Y.Z-rc1"; exit 1
+          fi
+          base="${ver%%-*}"
+          pre=false; [ "$ver" != "$base" ] && pre=true
+          { echo "version=$ver"; echo "base=$base"; echo "prerelease=$pre"; } >> "$GITHUB_OUTPUT"
+          echo "Версия $ver, pre-release: $pre"
+
+      - name: Тег стоит на коммите из main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Коммит тега $GITHUB_REF_NAME не входит в main"; exit 1
+          fi
+
+      - name: Версия в .mod совпадает с тегом
+        env:
+          BASE: ${{ steps.version.outputs.base }}
+        run: |
+          got="$(grep -oP 'version\s*=\s*"\K[^"]+' auspex_vitals/auspex_vitals.mod)"
+          [ "$got" = "$BASE" ] || { echo "::error::В auspex_vitals.mod версия «$got», нужно «$BASE»"; exit 1; }
+
+      - name: Раздел в CHANGELOG.md
+        run: python3 tools/release_notes.py check "${{ steps.version.outputs.version }}"
+
+      - name: LuaJIT для проверки синтаксиса
+        run: sudo apt-get install -y --no-install-recommends luajit
+
+      - name: Проверки и архив
+        run: python3 tools/package.py
+
+      - name: Архив под именем выпуска и SHA-256
+        id: hash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BASE: ${{ steps.version.outputs.base }}
+        run: |
+          # package.py называет архив по версии из .mod; у пробного выпуска в имени — суффикс тега
+          [ "$VERSION" = "$BASE" ] || mv "dist/auspex_vitals-$BASE.zip" "dist/auspex_vitals-$VERSION.zip"
+          sha="$(sha256sum "dist/auspex_vitals-$VERSION.zip" | cut -d' ' -f1 | tr a-f A-F)"
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "SHA-256 auspex_vitals-$VERSION.zip: $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auspex_vitals
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Релиз на GitHub
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: auspex_vitals
+          path: dist
+
+      - name: Описание выпуска
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          python3 tools/release_notes.py github "$VERSION" > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # перезапуск после сбоя шага Nexus: релиз уже есть — не трогаем
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::warning::Релиз $GITHUB_REF_NAME уже есть — оставляю как есть"; exit 0
+          fi
+          flags=(--title "Auspex Vitals $VERSION" --notes-file notes.md --verify-tag)
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); else flags+=(--latest); fi
+          gh release create "$GITHUB_REF_NAME" "dist/auspex_vitals-$VERSION.zip" "${flags[@]}"
+
+  nexus:
+    name: Nexus Mods
+    needs: [build, release]
+    if: needs.build.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Ключ Nexus лежит в секретах окружения nexus: его видит только этот шаг.
+    environment: nexus
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: auspex_vitals
+          path: dist
+
+      - name: Список изменений
+        id: notes
+        run: |
+          {
+            echo "text<<CHANGELOG_EOF"
+            python3 tools/release_notes.py nexus "$VERSION"
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # Действие Nexus Mods получает ключ API: закреплено по коммиту, не по тегу.
+      - name: Новая версия файла на Nexus
+        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          # API v3: уникальный номер мода (не 1379 из адреса) и номер файла (группы версий), не версии
+          mod_id: '21230023345507'
+          file_id: 8064657
+          filename: dist/auspex_vitals-${{ env.VERSION }}.zip
+          version: ${{ env.VERSION }}
+          display_name: Auspex Vitals
+          description: >-
+            Health bars, damage-over-time and debuff icons, damage numbers. Requires Darktide Mod Loader
+            and Darktide Mod Framework. Extract into the game's mods folder or use Mod Manager Download.
+          category: main
+          archive_existing_version: true
+          allow_mod_manager_download: true
+          primary_mod_manager_download: true
+          show_requirements_pop_up: true
+          update_mod_version: true
+          changelog: ${{ steps.notes.outputs.text }}

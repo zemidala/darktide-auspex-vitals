@@ -10,3 +10,4 @@ Thumbs.db
 
 # Raw screenshots (player name, other mods on screen)
 /nexus/screenshots/
+__pycache__/
